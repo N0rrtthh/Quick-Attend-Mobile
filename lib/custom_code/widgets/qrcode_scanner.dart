@@ -8,8 +8,8 @@ import 'package:flutter/material.dart';
 // Begin custom widget code
 // DO NOT REMOVE OR MODIFY THE CODE ABOVE!
 
-import 'index.dart'; // Imports other custom widgets
-import 'package:qr_code_scanner/qr_code_scanner.dart';
+import 'index.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:intl/intl.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -29,12 +29,12 @@ class QrcodeScanner extends StatefulWidget {
 }
 
 class _QrcodeScannerState extends State<QrcodeScanner> {
-  final GlobalKey qrKey = GlobalKey(debugLabel: 'QR');
-  QRViewController? controller;
+  final MobileScannerController scannerController = MobileScannerController();
+
   bool isProcessing = false;
   String scannedSchedID = '';
   String scannedSubjName = '';
-  Set<String> scannedIDs = {};
+  final Set<String> scannedIDs = {};
 
   @override
   Widget build(BuildContext context) {
@@ -45,9 +45,21 @@ class _QrcodeScannerState extends State<QrcodeScanner> {
         children: [
           Expanded(
             flex: 5,
-            child: QRView(
-              key: qrKey,
-              onQRViewCreated: _onQRViewCreated,
+            child: MobileScanner(
+              controller: scannerController,
+              onDetect: (BarcodeCapture capture) {
+                if (isProcessing) return;
+                if (capture.barcodes.isEmpty) return;
+
+                final String? scannedText = capture.barcodes.first.rawValue;
+
+                if (scannedText == null || scannedText.isEmpty) {
+                  _showError('Invalid QR Code');
+                  return;
+                }
+
+                _handleScannedText(scannedText);
+              },
             ),
           ),
           Expanded(
@@ -56,7 +68,7 @@ class _QrcodeScannerState extends State<QrcodeScanner> {
               child: isProcessing
                   ? Column(
                       mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
+                      children: const [
                         CircularProgressIndicator(),
                         SizedBox(height: 10),
                         Text('Processing scan...'),
@@ -68,20 +80,26 @@ class _QrcodeScannerState extends State<QrcodeScanner> {
                           children: [
                             Text(
                               'Scanned SchedID: $scannedSchedID',
-                              style: TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.bold),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                            SizedBox(height: 10),
+                            const SizedBox(height: 8),
                             Text(
-                              'Subject Name: ${scannedSubjName.isNotEmpty ? scannedSubjName : 'Not Found'}',
-                              style:
-                                  TextStyle(fontSize: 14, color: Colors.grey),
+                              'Subject Name: $scannedSubjName',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: Colors.grey,
+                              ),
                             ),
-                            SizedBox(height: 10),
+                            const SizedBox(height: 8),
                             Text(
                               'Scan Date: ${_getFormattedDateTime()}',
-                              style:
-                                  TextStyle(fontSize: 14, color: Colors.grey),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: Colors.grey,
+                              ),
                             ),
                           ],
                         )
@@ -93,77 +111,49 @@ class _QrcodeScannerState extends State<QrcodeScanner> {
     );
   }
 
-  String _getFormattedDateTime() {
-    DateTime now = DateTime.now();
-    return DateFormat('yyyy-MM-dd HH:mm:ss').format(now);
-  }
+  Future<void> _handleScannedText(String scannedText) async {
+    setState(() => isProcessing = true);
 
-  void _onQRViewCreated(QRViewController controller) {
-    setState(() {
-      this.controller = controller;
-    });
+    try {
+      final result = _extractSchedData(scannedText);
 
-    controller.scannedDataStream.listen((scanData) async {
-      if (isProcessing) return;
-      setState(() {
-        isProcessing = true;
-      });
-
-      try {
-        final scannedText = scanData.code;
-        if (scannedText == null) {
-          _showError('Invalid QR Code: Data is null.');
-          setState(() => isProcessing = false);
-          return;
-        }
-
-        final result = _extractSchedData(scannedText);
-
-        if (result['schedID'] == 'Unknown' ||
-            result['subjname'] == 'Unknown' ||
-            result['startdate'] == 'Unknown' ||
-            result['enddate'] == 'Unknown') {
-          _showError('Invalid QR Code: Required fields not found.');
-        } else {
-          final startDate =
-              DateFormat('yyyy-MM-dd HH:mm:ss').parse(result['startdate']!);
-          final endDate =
-              DateFormat('yyyy-MM-dd HH:mm:ss').parse(result['enddate']!);
-          final currentDate = DateTime.now();
-
-          if (currentDate.isBefore(startDate)) {
-            _showError('QR Code is not yet active.');
-            await Future.delayed(Duration(seconds: 2));
-          } else if (currentDate.isAfter(endDate)) {
-            _showError('QR Code is expired.');
-            await Future.delayed(Duration(seconds: 2));
-          } else if (scannedIDs.contains(result['schedID'])) {
-            _showError('QR Code has already been scanned.');
-          } else {
-            await _saveScanData(result['schedID']!, result['subjname']!);
-            setState(() {
-              scannedSchedID = result['schedID']!;
-              scannedSubjName = result['subjname']!;
-              scannedIDs.add(result['schedID']!);
-            });
-
-            await controller.pauseCamera();
-          }
-        }
-      } catch (e) {
-        _showError('An error occurred: $e');
+      if (result.values.any((v) => v == 'Unknown')) {
+        _showError('Invalid QR Code: Required fields not found.');
+        return;
       }
 
-      setState(() {
-        isProcessing = false;
-      });
-    });
+      final startDate =
+          DateFormat('yyyy-MM-dd HH:mm:ss').parse(result['startdate']!);
+      final endDate =
+          DateFormat('yyyy-MM-dd HH:mm:ss').parse(result['enddate']!);
+      final now = DateTime.now();
+
+      if (now.isBefore(startDate)) {
+        _showError('QR Code is not yet active.');
+      } else if (now.isAfter(endDate)) {
+        _showError('QR Code is expired.');
+      } else if (scannedIDs.contains(result['schedID'])) {
+        _showError('QR Code has already been scanned.');
+      } else {
+        await _saveScanData(result['schedID']!, result['subjname']!);
+
+        setState(() {
+          scannedSchedID = result['schedID']!;
+          scannedSubjName = result['subjname']!;
+          scannedIDs.add(result['schedID']!);
+        });
+
+        await scannerController.stop();
+      }
+    } catch (e) {
+      _showError('An error occurred: $e');
+    }
+
+    setState(() => isProcessing = false);
   }
 
-  @override
-  void dispose() {
-    controller?.dispose();
-    super.dispose();
+  String _getFormattedDateTime() {
+    return DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.now());
   }
 
   Map<String, String?> _extractSchedData(String data) {
@@ -172,16 +162,13 @@ class _QrcodeScannerState extends State<QrcodeScanner> {
     final startDateRegExp = RegExp(r"startdate:\s*([^\n]+)");
     final endDateRegExp = RegExp(r"enddate:\s*([^\n]+)");
 
-    final schedIDMatch = schedIDRegExp.firstMatch(data);
-    final subjnameMatch = subjnameRegExp.firstMatch(data);
-    final startDateMatch = startDateRegExp.firstMatch(data);
-    final endDateMatch = endDateRegExp.firstMatch(data);
-
     return {
-      'schedID': schedIDMatch?.group(1)?.trim() ?? 'Unknown',
-      'subjname': subjnameMatch?.group(1)?.trim() ?? 'Unknown',
-      'startdate': startDateMatch?.group(1)?.trim() ?? 'Unknown',
-      'enddate': endDateMatch?.group(1)?.trim() ?? 'Unknown',
+      'schedID': schedIDRegExp.firstMatch(data)?.group(1)?.trim() ?? 'Unknown',
+      'subjname':
+          subjnameRegExp.firstMatch(data)?.group(1)?.trim() ?? 'Unknown',
+      'startdate':
+          startDateRegExp.firstMatch(data)?.group(1)?.trim() ?? 'Unknown',
+      'enddate': endDateRegExp.firstMatch(data)?.group(1)?.trim() ?? 'Unknown',
     };
   }
 
@@ -214,19 +201,14 @@ class _QrcodeScannerState extends State<QrcodeScanner> {
         return;
       }
 
-      final student_number = userDoc['student_number'] ?? 'N/A';
-      final display_name = userDoc['display_name'] ?? 'Unknown';
-
-      final scanDateTime =
-          DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.now());
-
       await FirebaseFirestore.instance.collection('attendance').add({
         'schedID': schedID,
         'subjname': subjname,
-        'scanDateTime': scanDateTime,
+        'scanDateTime':
+            DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.now()),
         'userId': user.uid,
-        'student_number': student_number,
-        'display_name': display_name,
+        'student_number': userDoc['student_number'] ?? 'N/A',
+        'display_name': userDoc['display_name'] ?? 'Unknown',
       });
 
       _showSuccess('Attendance marked successfully.');
@@ -237,13 +219,25 @@ class _QrcodeScannerState extends State<QrcodeScanner> {
 
   void _showError(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message, style: TextStyle(color: Colors.red))),
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.red,
+      ),
     );
   }
 
   void _showSuccess(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message, style: TextStyle(color: Colors.green))),
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.green,
+      ),
     );
+  }
+
+  @override
+  void dispose() {
+    scannerController.dispose();
+    super.dispose();
   }
 }

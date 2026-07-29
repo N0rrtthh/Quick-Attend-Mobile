@@ -70,6 +70,16 @@ class UsersRecord extends FirestoreRecord {
   String get setter => _setter ?? '';
   bool hasSetter() => _setter != null;
 
+  // "profileComplete" field.
+  bool? _profileComplete;
+  bool get profileComplete => _profileComplete ?? false;
+  bool hasProfileComplete() => _profileComplete != null;
+
+  // "hasFaceData" field.
+  bool? _hasFaceData;
+  bool get hasFaceData => _hasFaceData ?? false;
+  bool hasHasFaceData() => _hasFaceData != null;
+
   void _initializeFields() {
     _email = snapshotData['email'] as String?;
     _displayName = snapshotData['display_name'] as String?;
@@ -82,6 +92,8 @@ class UsersRecord extends FirestoreRecord {
     _section = snapshotData['section'] as String?;
     _prof = snapshotData['prof'] as bool?;
     _setter = snapshotData['setter'] as String?;
+    _profileComplete = snapshotData['profileComplete'] as bool?;
+    _hasFaceData = snapshotData['hasFaceData'] as bool?;
   }
 
   static CollectionReference get collection =>
@@ -129,6 +141,8 @@ Map<String, dynamic> createUsersRecordData({
   String? section,
   bool? prof,
   String? setter,
+  bool? profileComplete,
+  bool? hasFaceData,
 }) {
   final firestoreData = mapToFirestore(
     <String, dynamic>{
@@ -143,6 +157,8 @@ Map<String, dynamic> createUsersRecordData({
       'section': section,
       'prof': prof,
       'setter': setter,
+      'profileComplete': profileComplete,
+      'hasFaceData': hasFaceData,
     }.withoutNulls,
   );
 
@@ -164,7 +180,9 @@ class UsersRecordDocumentEquality implements Equality<UsersRecord> {
         e1?.course == e2?.course &&
         e1?.section == e2?.section &&
         e1?.prof == e2?.prof &&
-        e1?.setter == e2?.setter;
+        e1?.setter == e2?.setter &&
+        e1?.profileComplete == e2?.profileComplete &&
+        e1?.hasFaceData == e2?.hasFaceData;
   }
 
   @override
@@ -179,7 +197,9 @@ class UsersRecordDocumentEquality implements Equality<UsersRecord> {
         e?.course,
         e?.section,
         e?.prof,
-        e?.setter
+        e?.setter,
+        e?.profileComplete,
+        e?.hasFaceData
       ]);
 
   @override

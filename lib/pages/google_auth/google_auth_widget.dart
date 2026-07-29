@@ -305,9 +305,21 @@ class _GoogleAuthWidgetState extends State<GoogleAuthWidget>
                                                   currentUserDocument?.setter,
                                                   '') !=
                                               '')) {
-                                    context.goNamedAuth(
-                                        CheckFaceWidget.routeName,
-                                        context.mounted);
+                                    if (valueOrDefault<bool>(
+                                            currentUserDocument
+                                                ?.profileComplete,
+                                            false) &&
+                                        valueOrDefault<bool>(
+                                            currentUserDocument?.hasFaceData,
+                                            false)) {
+                                      context.goNamedAuth(
+                                          CheckFaceWidget.routeName,
+                                          context.mounted);
+                                    } else {
+                                      context.goNamedAuth(
+                                          CreateFaceWidget.routeName,
+                                          context.mounted);
+                                    }
                                   } else {
                                     if ((valueOrDefault<bool>(
                                                 currentUserDocument?.prof,

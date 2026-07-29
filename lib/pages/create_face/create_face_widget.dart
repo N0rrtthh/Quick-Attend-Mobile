@@ -1,4 +1,5 @@
 import '/auth/firebase_auth/auth_util.dart';
+import '/backend/backend.dart';
 import '/backend/supabase/supabase.dart';
 import '/flutter_flow/flutter_flow_animations.dart';
 import '/flutter_flow/flutter_flow_theme.dart';
@@ -222,9 +223,8 @@ class _CreateFaceWidgetState extends State<CreateFaceWidget>
                                       child: FFButtonWidget(
                                         onPressed: () async {
                                           final selectedMedia =
-                                              await selectMediaWithSourceBottomSheet(
-                                            context: context,
-                                            allowPhoto: true,
+                                              await selectMedia(
+                                            multiImage: false,
                                           );
                                           if (selectedMedia != null &&
                                               selectedMedia.every((m) =>
@@ -255,6 +255,8 @@ class _CreateFaceWidgetState extends State<CreateFaceWidget>
                                                                     ?.width,
                                                                 blurHash:
                                                                     m.blurHash,
+                                                                originalFilename:
+                                                                    m.originalFilename,
                                                               ))
                                                       .toList();
                                             } finally {
@@ -340,6 +342,11 @@ class _CreateFaceWidgetState extends State<CreateFaceWidget>
                                                       var downloadUrls =
                                                           <String>[];
                                                       try {
+                                                        showUploadMessage(
+                                                          context,
+                                                          'Uploading file...',
+                                                          showLoading: true,
+                                                        );
                                                         selectedUploadedFiles = _model
                                                                 .uploadedLocalFile_uploadDataZ8p
                                                                 .bytes!
@@ -353,16 +360,18 @@ class _CreateFaceWidgetState extends State<CreateFaceWidget>
                                                             selectedFilesFromUploadedFiles(
                                                           selectedUploadedFiles,
                                                           storageFolderPath:
-                                                              'pics',
+                                                              'Uploads',
                                                         );
                                                         downloadUrls =
                                                             await uploadSupabaseStorageFiles(
-                                                          bucketName:
-                                                              'userface',
+                                                          bucketName: 'image',
                                                           selectedFiles:
                                                               selectedFiles,
                                                         );
                                                       } finally {
+                                                        ScaffoldMessenger.of(
+                                                                context)
+                                                            .hideCurrentSnackBar();
                                                         _model.isDataUploading_uploadDataNej =
                                                             false;
                                                       }
@@ -381,8 +390,16 @@ class _CreateFaceWidgetState extends State<CreateFaceWidget>
                                                               downloadUrls
                                                                   .first;
                                                         });
+                                                        showUploadMessage(
+                                                          context,
+                                                          'Success!',
+                                                        );
                                                       } else {
                                                         safeSetState(() {});
+                                                        showUploadMessage(
+                                                          context,
+                                                          'Failed to upload file',
+                                                        );
                                                         return;
                                                       }
                                                     }
@@ -393,6 +410,12 @@ class _CreateFaceWidgetState extends State<CreateFaceWidget>
                                                       'user_name':
                                                           currentUserUid,
                                                     });
+
+                                                    await currentUserReference!
+                                                        .update(
+                                                            createUsersRecordData(
+                                                      hasFaceData: true,
+                                                    ));
 
                                                     context.goNamed(
                                                         HomeWidget.routeName);

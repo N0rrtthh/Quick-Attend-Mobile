@@ -13,11 +13,11 @@ class CreateFaceModel extends FlutterFlowModel<CreateFaceWidget> {
   final formKey = GlobalKey<FormState>();
   bool isDataUploading_uploadDataZ8p = false;
   FFUploadedFile uploadedLocalFile_uploadDataZ8p =
-      FFUploadedFile(bytes: Uint8List.fromList([]));
+      FFUploadedFile(bytes: Uint8List.fromList([]), originalFilename: '');
 
   bool isDataUploading_uploadDataNej = false;
   FFUploadedFile uploadedLocalFile_uploadDataNej =
-      FFUploadedFile(bytes: Uint8List.fromList([]));
+      FFUploadedFile(bytes: Uint8List.fromList([]), originalFilename: '');
   String uploadedFileUrl_uploadDataNej = '';
 
   @override

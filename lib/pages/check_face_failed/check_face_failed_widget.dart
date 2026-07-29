@@ -34,7 +34,7 @@ class _CheckFaceFailedWidgetState extends State<CheckFaceFailedWidget> {
         OnboardingWidget.routeName,
         context.mounted,
         extra: <String, dynamic>{
-          kTransitionInfoKey: TransitionInfo(
+          '__transition_info__': TransitionInfo(
             hasTransition: true,
             transitionType: PageTransitionType.rightToLeft,
             duration: Duration(milliseconds: 1000),

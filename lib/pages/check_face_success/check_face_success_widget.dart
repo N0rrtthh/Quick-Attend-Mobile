@@ -32,7 +32,7 @@ class _CheckFaceSuccessWidgetState extends State<CheckFaceSuccessWidget> {
       context.goNamed(
         HomeWidget.routeName,
         extra: <String, dynamic>{
-          kTransitionInfoKey: TransitionInfo(
+          '__transition_info__': TransitionInfo(
             hasTransition: true,
             transitionType: PageTransitionType.leftToRight,
             duration: Duration(milliseconds: 1000),

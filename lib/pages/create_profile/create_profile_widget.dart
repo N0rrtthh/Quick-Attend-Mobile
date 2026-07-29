@@ -800,6 +800,8 @@ class _CreateProfileWidgetState extends State<CreateProfileWidget> {
                                         _model.yourStudNumTextController.text,
                                     prof: false,
                                     setter: 'luma',
+                                    profileComplete: true,
+                                    hasFaceData: false,
                                   ));
 
                                   context.goNamed(CreateFaceWidget.routeName);

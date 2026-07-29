@@ -301,7 +301,8 @@ class _CheckFaceWidgetState extends State<CheckFaceWidget>
                                         context.pushNamed(
                                           CheckFaceSuccessWidget.routeName,
                                           extra: <String, dynamic>{
-                                            kTransitionInfoKey: TransitionInfo(
+                                            '__transition_info__':
+                                                TransitionInfo(
                                               hasTransition: true,
                                               transitionType:
                                                   PageTransitionType.scale,
@@ -316,7 +317,8 @@ class _CheckFaceWidgetState extends State<CheckFaceWidget>
                                         context.pushNamed(
                                           CheckFaceFailedWidget.routeName,
                                           extra: <String, dynamic>{
-                                            kTransitionInfoKey: TransitionInfo(
+                                            '__transition_info__':
+                                                TransitionInfo(
                                               hasTransition: true,
                                               transitionType:
                                                   PageTransitionType.scale,

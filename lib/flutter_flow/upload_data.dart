@@ -21,12 +21,14 @@ class SelectedFile {
     required this.bytes,
     this.dimensions,
     this.blurHash,
+    this.originalFilename = '',
   });
   final String storagePath;
   final String? filePath;
   final Uint8List bytes;
   final MediaDimensions? dimensions;
   final String? blurHash;
+  final String originalFilename;
 }
 
 class MediaDimensions {
@@ -81,56 +83,59 @@ Future<List<SelectedFile>?> selectMediaWithSourceBottomSheet({
       context: context,
       backgroundColor: backgroundColor,
       builder: (context) {
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (!kIsWeb) ...[
-              Padding(
-                padding: EdgeInsets.fromLTRB(0, 8, 0, 0),
-                child: ListTile(
-                  title: Text(
-                    'Choose Source',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.getFont(
-                      pickerFontFamily,
-                      color: textColor.applyAlpha(0.65),
-                      fontWeight: FontWeight.w500,
-                      fontSize: 20,
+        return SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!kIsWeb) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 8, 0, 0),
+                  child: ListTile(
+                    title: Text(
+                      'Choose Source',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.getFont(
+                        pickerFontFamily,
+                        color: textColor.applyAlpha(0.65),
+                        fontWeight: FontWeight.w500,
+                        fontSize: 20,
+                      ),
                     ),
+                    tileColor: backgroundColor,
+                    dense: false,
                   ),
-                  tileColor: backgroundColor,
-                  dense: false,
                 ),
-              ),
-              const Divider(),
+                const Divider(),
+              ],
+              if (allowPhoto && allowVideo) ...[
+                createUploadMediaListTile(
+                  'Gallery (Photo)',
+                  MediaSource.photoGallery,
+                ),
+                const Divider(),
+                createUploadMediaListTile(
+                  'Gallery (Video)',
+                  MediaSource.videoGallery,
+                ),
+              ] else if (allowPhoto)
+                createUploadMediaListTile(
+                  'Gallery',
+                  MediaSource.photoGallery,
+                )
+              else
+                createUploadMediaListTile(
+                  'Gallery',
+                  MediaSource.videoGallery,
+                ),
+              if (!kIsWeb) ...[
+                const Divider(),
+                createUploadMediaListTile('Camera', MediaSource.camera),
+                const Divider(),
+              ],
+              const SizedBox(height: 10),
             ],
-            if (allowPhoto && allowVideo) ...[
-              createUploadMediaListTile(
-                'Gallery (Photo)',
-                MediaSource.photoGallery,
-              ),
-              const Divider(),
-              createUploadMediaListTile(
-                'Gallery (Video)',
-                MediaSource.videoGallery,
-              ),
-            ] else if (allowPhoto)
-              createUploadMediaListTile(
-                'Gallery',
-                MediaSource.photoGallery,
-              )
-            else
-              createUploadMediaListTile(
-                'Gallery',
-                MediaSource.videoGallery,
-              ),
-            if (!kIsWeb) ...[
-              const Divider(),
-              createUploadMediaListTile('Camera', MediaSource.camera),
-              const Divider(),
-            ],
-            const SizedBox(height: 10),
-          ],
+          ),
         );
       });
   if (mediaSource == null) {
@@ -188,6 +193,7 @@ Future<List<SelectedFile>?> selectMedia({
         filePath: media.path,
         bytes: mediaBytes,
         dimensions: await dimensions,
+        originalFilename: media.name,
       );
     }));
   }
@@ -221,6 +227,7 @@ Future<List<SelectedFile>?> selectMedia({
       filePath: pickedMedia.path,
       bytes: mediaBytes,
       dimensions: await dimensions,
+      originalFilename: pickedMedia.name,
     ),
   ];
 }
@@ -271,6 +278,7 @@ Future<List<SelectedFile>?> selectFiles({
         storagePath: storagePath,
         filePath: isWeb ? null : file.path,
         bytes: file.bytes!,
+        originalFilename: file.name,
       );
     }));
   }
@@ -284,6 +292,7 @@ Future<List<SelectedFile>?> selectFiles({
       storagePath: storagePath,
       filePath: isWeb ? null : file.path,
       bytes: file.bytes!,
+      originalFilename: file.name,
     )
   ];
 }
@@ -304,7 +313,8 @@ List<SelectedFile> selectedFilesFromUploadedFiles(
               false,
               isMultiData ? index : null,
             ),
-            bytes: file.bytes!);
+            bytes: file.bytes!,
+            originalFilename: file.originalFilename);
       },
     ).toList();
 
