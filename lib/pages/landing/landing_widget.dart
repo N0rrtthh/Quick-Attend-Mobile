@@ -37,6 +37,8 @@ class _LandingWidgetState extends State<LandingWidget> {
 
       context.goNamed(OnboardingWidget.routeName);
     });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => safeSetState(() {}));
   }
 
   @override

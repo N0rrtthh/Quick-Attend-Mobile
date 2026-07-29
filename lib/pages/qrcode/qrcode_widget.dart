@@ -70,6 +70,8 @@ class _QrcodeWidgetState extends State<QrcodeWidget>
         ],
       ),
     });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => safeSetState(() {}));
   }
 
   @override

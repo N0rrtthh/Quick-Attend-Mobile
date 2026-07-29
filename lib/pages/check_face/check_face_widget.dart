@@ -83,6 +83,8 @@ class _CheckFaceWidgetState extends State<CheckFaceWidget>
         ],
       ),
     });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => safeSetState(() {}));
   }
 
   @override

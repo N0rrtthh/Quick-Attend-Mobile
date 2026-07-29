@@ -72,6 +72,8 @@ class _CreateFaceWidgetState extends State<CreateFaceWidget>
         ],
       ),
     });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => safeSetState(() {}));
   }
 
   @override

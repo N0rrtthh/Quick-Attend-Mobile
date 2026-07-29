@@ -83,6 +83,8 @@ class _GoogleAuthWidgetState extends State<GoogleAuthWidget>
         ],
       ),
     });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => safeSetState(() {}));
   }
 
   @override

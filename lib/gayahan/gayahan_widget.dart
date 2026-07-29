@@ -25,6 +25,8 @@ class _GayahanWidgetState extends State<GayahanWidget> {
   void initState() {
     super.initState();
     _model = createModel(context, () => GayahanModel());
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => safeSetState(() {}));
   }
 
   @override

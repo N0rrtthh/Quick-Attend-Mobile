@@ -43,6 +43,8 @@ class _CreateProfileWidgetState extends State<CreateProfileWidget> {
 
     _model.yourStudNumTextController ??= TextEditingController();
     _model.yourStudNumFocusNode ??= FocusNode();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => safeSetState(() {}));
   }
 
   @override

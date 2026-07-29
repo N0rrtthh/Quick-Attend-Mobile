@@ -46,6 +46,8 @@ class _EditProfileWidgetState extends State<EditProfileWidget> {
     _model.yourStudNumTextController ??= TextEditingController(
         text: valueOrDefault(currentUserDocument?.studentNumber, ''));
     _model.yourStudNumFocusNode ??= FocusNode();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => safeSetState(() {}));
   }
 
   @override

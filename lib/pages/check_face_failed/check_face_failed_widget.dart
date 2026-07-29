@@ -46,6 +46,8 @@ class _CheckFaceFailedWidgetState extends State<CheckFaceFailedWidget> {
       await authManager.signOut();
       GoRouter.of(context).clearRedirectLocation();
     });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => safeSetState(() {}));
   }
 
   @override
